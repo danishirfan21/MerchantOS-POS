@@ -1,6 +1,6 @@
 # MerchantOS AI Operations Agent
 
-A read-only retail investigation workspace for the Systems Limited AI Agent Engineer opportunity. Operators need to connect stock exceptions with recent sales and applicable policy while retaining control over business decisions.
+A read-only retail investigation workspace. Operators need to connect stock exceptions with recent sales and applicable policy while retaining control over business decisions.
 
 ## Architecture
 
@@ -20,6 +20,6 @@ Angular, TypeScript, ASP.NET Core, C#, Microsoft Agent Framework, MCP, Azure Ope
 
 ## Verification and demonstration
 
-See the [local setup](README.md), [guided demonstration](demo.md), [Systems Limited evidence matrix](evidence-matrix.md) and [audit](audit.md). Local tests cover real MCP transport, deterministic orchestration, model-wrapper contracts, a disposable PostgreSQL/POS session and browser workflows. The [Azure readiness checklist](azure.md) describes the remaining work.
+See the [local setup](README.md), [guided demonstration](demo.md), [technical evidence matrix](evidence-matrix.md) and [audit](audit.md). Local tests cover real MCP transport, deterministic orchestration, model-wrapper contracts, a disposable PostgreSQL/POS session and browser workflows. The [Azure readiness checklist](azure.md) describes the remaining work.
 
 Live model inference and Azure service execution are unverified. Protected scheduled reads remain disabled pending an approved service identity. The agent rejects non-development startup pending durable hosting and identity review. Public production remains **NO-GO**. No commercial deployment is claimed.

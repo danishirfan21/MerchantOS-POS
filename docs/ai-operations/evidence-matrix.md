@@ -1,6 +1,6 @@
-# Systems Limited requirement evidence
+# Technical evidence matrix
 
-The opportunity informs this mapping. The evidence demonstrates project capabilities and does not represent an employer assessment.
+This matrix links implemented capabilities to their source code and verification results.
 
 | Requirement | Source | Verification |
 |---|---|---|

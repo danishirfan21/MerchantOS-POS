@@ -82,7 +82,7 @@ bicep build deploy/ai-operations/main.bicep
 
 The protocol suite uses real MCP hosts with fixture POS and deterministic model execution. The browser suite uses the same fixture. The live POS test requires a new absolute disposable directory, PostgreSQL binaries, and explicit `MERCHANTOS_ALLOW_DISPOSABLE_TESTS=true`. Build the POS in Release and the agent in Debug, set `PG_BIN` and `MERCHANTOS_TEST_DIR`, then run `node tests/agent-integration/live-pos.mjs`. It starts and stops a disposable loopback cluster and retains its data directory. Never use existing data.
 
-See [evaluation results](evaluation-results.json), [requirement evidence](evidence-matrix.md), [Azure feasibility and deployment](azure.md), and [recruiter overview](overview.md). The versioned dataset is [cases.v1.json](../../tests/agent-evaluation/cases.v1.json). Set `EVAL_REPORT` to an absolute output path when running the protocol suite to record redacted tool traces and timing. The Azure adapter records provider-reported token usage when available. Token usage is unavailable for the deterministic provider.
+See [evaluation results](evaluation-results.json), [technical evidence](evidence-matrix.md), [Azure feasibility and deployment](azure.md), and [project overview](overview.md). The versioned dataset is [cases.v1.json](../../tests/agent-evaluation/cases.v1.json). Set `EVAL_REPORT` to an absolute output path when running the protocol suite to record redacted tool traces and timing. The Azure adapter records provider-reported token usage when available. Token usage is unavailable for the deterministic provider.
 
 ## Screenshots
 
