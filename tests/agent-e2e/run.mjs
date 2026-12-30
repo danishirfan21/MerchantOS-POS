@@ -1,13 +1,15 @@
 import {spawn} from 'node:child_process';
 const dotnet=process.env.DOTNET_EXE||'dotnet';
-const children=[];
+const children=[];let recent='';let unexpectedExit='';
 function start(command,args,extra={},cwd=process.cwd()){
- const p=spawn(command,args,{cwd,env:{...process.env,ASPNETCORE_ENVIRONMENT:'Development',DOTNET_CLI_TELEMETRY_OPTOUT:'1',...extra},stdio:['ignore','ignore','inherit']});
+ const p=spawn(command,args,{cwd,env:{...process.env,ASPNETCORE_ENVIRONMENT:'Development',DOTNET_CLI_TELEMETRY_OPTOUT:'1',...extra},stdio:['ignore','pipe','inherit']});
+ p.stdout.on('data',d=>{recent=(recent+d.toString()).slice(-4000);});
+ p.on('exit',code=>{if(code!==null&&code!==0)unexpectedExit=command+' exited '+code;});
  children.push(p);return p;
 }
 async function ready(url){
- for(let i=0;i<180;i++){try{if((await fetch(url)).ok)return;}catch{}await new Promise(r=>setTimeout(r,500));}
- throw Error('Timed out starting '+url);
+ for(let i=0;i<360;i++){if(unexpectedExit)throw Error(unexpectedExit+'\n'+recent);try{if((await fetch(url)).ok)return;}catch{}await new Promise(r=>setTimeout(r,500));}
+ throw Error('Timed out starting '+url+'\n'+recent);
 }
 try{
  start(process.execPath,['tests/agent-e2e/fixture.mjs']);

@@ -28,7 +28,7 @@ export class OperationsComponent {
  readonly question=signal('');
  readonly draft=signal('');
  readonly selected=signal('Sales performance');
- readonly examples=['Sales performance','Inventory exceptions','Order investigation'];
+ readonly examples=['Sales performance','Inventory exceptions','Order investigation','Policy review'];
  username=''; password=''; code=''; recovery=''; newPassword='';
  private posToken=''; private agentToken=''; private conversation='';
  constructor(){inject(DestroyRef).onDestroy(()=>this.runSub?.unsubscribe());void this.initialize();}
@@ -78,7 +78,7 @@ export class OperationsComponent {
  choose(label:string){
   this.selected.set(label);this.view.set('workspace');
   this.question.set(label==='Sales performance'?'How did sales perform this week?':
-    label==='Inventory exceptions'?'Which products have low stock?':'Investigate recent orders this month.');
+    label==='Inventory exceptions'?'Which products have low stock?':label==='Policy review'?'Review inventory replenishment policy':'Investigate recent orders this month.');
  }
  async loadActivity(){
   try{this.activity.set(await firstValueFrom(this.http.get<Activity[]>('/api/agent/activity')));}catch{this.activity.set([]);}
@@ -91,7 +91,7 @@ export class OperationsComponent {
    if(!this.busy())return;
    this.draft.set('');
    this.runSub=this.stream({question:q,conversationId:this.conversation||null}).subscribe({     next:r=>{this.turns.update(t=>[...t,{question:q,answer:r.answer}].slice(-10));this.result.set(r);this.conversation=r.conversationId;this.question.set('');this.busy.set(false);void this.loadActivity();},
-      error:(e:HttpErrorResponse)=>{this.busy.set(false);this.error.set(e.status===401?'Session expired. Sign in again.':'The request could not be completed. Retry.');
+      error:(e:HttpErrorResponse)=>{this.draft.set('');this.busy.set(false);this.error.set(e.status===401?'Session expired. Sign in again.':'The request could not be completed. Retry.');
        if(e.status===401){this.user.set(null);this.result.set(null);this.turns.set([]);this.activity.set([]);}}
      });
   }catch{this.busy.set(false);this.error.set('Unable to start the request. Sign in again if your session expired.');}
@@ -124,12 +124,13 @@ export class OperationsComponent {
    })();
    return ()=>controller.abort();
   });
- } cancel(){this.runSub?.unsubscribe();this.busy.set(false);}
+ } cancel(){this.runSub?.unsubscribe();this.draft.set('');this.busy.set(false);}
  newConversation(){this.cancel();this.conversation='';this.result.set(null);this.turns.set([]);this.question.set('');this.error.set('');this.view.set('workspace');}
  sales(e:Evidence):Sales|null{return e.tool==='get_sales_summary'?e.data as Sales:null;}
  products(e:Evidence):Product[]{return e.tool==='search_catalog'&&Array.isArray(e.data)?lowStock(e.data as Product[],this.result()?.lowStockThreshold??5):[];}
  orders(e:Evidence):Order[]{return e.tool==='search_historical_orders'?(e.data as {items:Order[]}).items:
   e.tool==='get_order_details'?[e.data as Order]:[];}
+ policy(e:Evidence):{citation:string;text:string}[]{return e.tool==='search_retail_policies'?(e.data as {sources:{citation:string;text:string}[]}).sources:[];}
  detail(e:Evidence):{label:string;value:string}[]{
   if(e.tool==='get_inventory_level'){
    const d=e.data as {productId:string;stock:number};return [{label:d.productId,value:d.stock+' on hand'}];
@@ -144,5 +145,5 @@ export class OperationsComponent {
   return [];
  } money(n:number){return formatHalalas(n);}
  maxTrend(s:Sales){return Math.max(1,...s.trend.map(x=>x.revenueHalalas));}
- title(tool:string){return ({get_sales_summary:'Sales summary',search_catalog:'Catalog inventory',search_historical_orders:'Historical orders',get_order_details:'Order receipt',get_inventory_level:'Inventory level',get_inventory_audit:'Inventory audit',get_product_details:'Product details'} as Record<string,string>)[tool]??tool;}
+ title(tool:string){return ({search_retail_policies:'Retail policy evidence',get_sales_summary:'Sales summary',search_catalog:'Catalog inventory',search_historical_orders:'Historical orders',get_order_details:'Order receipt',get_inventory_level:'Inventory level',get_inventory_audit:'Inventory audit',get_product_details:'Product details'} as Record<string,string>)[tool]??tool;}
 }

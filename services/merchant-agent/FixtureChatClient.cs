@@ -13,12 +13,18 @@ public sealed class FixtureChatClient(string question,Func<IReadOnlyList<Evidenc
         var q=question.ToLowerInvariant();
         string? tool=null;Dictionary<string,object?> args=[];
         var current=Interlocked.Increment(ref step);
-        if(current==1){
+        if((q.Contains("policy")||q.Contains("policies")||q.Contains("replenish")) && (q.Contains("stock")||q.Contains("inventory"))){
+            if(current==1){tool="search_catalog";args=new(){{"search",""},{"category",""}};}
+            else if(current==2){tool="get_sales_summary";args=new(){{"range","week"}};}
+            else if(current==3){tool="search_retail_policies";args=new(){{"query","replenishment"}};}
+        } else if(current==1 && (q.Contains("policy")||q.Contains("policies"))){
+            tool="search_retail_policies";args=new(){{"query",q.Contains("return")?"returns":"replenishment"}};
+        } else if(current==1){
             if(q.Contains("order")&&!q.Contains("sales")){
                 var marker=question.IndexOf("MOS-",StringComparison.OrdinalIgnoreCase);
                 var search=marker<0?"":question[marker..].Split(' ','?',',')[0];
                 tool="search_historical_orders";args=new(){{"search",search},{"range",search.Length>0?"all":"month"},{"page",1}};
-            } else if(q.Contains("stock")||q.Contains("inventory")||q.Contains("replenish")){
+            } else if(q.Contains("stock")||q.Contains("inventory")){
                 tool="search_catalog";args=new(){{"search",""},{"category",""}};
             } else if(q.Contains("sales")||q.Contains("revenue")||q.Contains("payment")){
                 var range=q.Contains("yesterday")?"yesterday":q.Contains("week")?"week":q.Contains("month")?"month":"today";

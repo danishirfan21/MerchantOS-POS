@@ -73,12 +73,13 @@ try{
  const receipt=await sale.json();
  cookies.clear();for(const [k,v] of adminCookies)cookies.set(k,v);
  const anti=(await (await request(agent,'/api/agent/csrf')).json()).token;
- for(const q of ['sales this week','inventory low stock','investigate recent orders']){
+ for(const q of ['sales this week','inventory low stock','investigate recent orders','review inventory replenishment policy']){
   r=await request(agent,'/api/agent/ask',{question:q},{'X-Agent-CSRF':anti});
   if(r.status!==200)throw Error('Agent status '+r.status);
   const result=await r.json();if(!result.evidence.length)throw Error('No evidence');
   if(q.startsWith('sales')&&result.evidence[0].data.summary.revenueHalalas!==receipt.payableHalalas)throw Error('Revenue mismatch');
   if(q.startsWith('investigate')&&!result.evidence.some(e=>e.tool==='get_order_details'&&e.data.id===receipt.id))throw Error('Receipt mismatch');
+  if(q.includes('policy')&&!result.evidence.some(e=>e.tool==='search_retail_policies'&&e.data.sources.length))throw Error('Policy missing');
   console.log('Real POS + PostgreSQL + MFA + MCP:',q,'tools:',result.evidence.map(e=>e.tool).join(','));
  }
  const stolen=new Map(cookies);token=await csrf();r=await request(pos,'/api/auth/logout',{}, {'X-CSRF-TOKEN':token});

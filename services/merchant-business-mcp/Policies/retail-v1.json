@@ -1,0 +1,51 @@
+[
+  {
+    "id": "replenishment",
+    "version": "1.0",
+    "effective": "2025-01-01",
+    "current": false,
+    "roles": [
+      "Administrator"
+    ],
+    "sections": [
+      {
+        "id": "1",
+        "text": "Review products with stock at or below 3 units."
+      }
+    ]
+  },
+  {
+    "id": "replenishment",
+    "version": "2.0",
+    "effective": "2026-01-01",
+    "current": true,
+    "roles": [
+      "Administrator"
+    ],
+    "sections": [
+      {
+        "id": "1",
+        "text": "Review products with on-hand stock at or below 5 units. Check recent sales before recommending replenishment."
+      },
+      {
+        "id": "2",
+        "text": "An operator must confirm supplier lead time and demand before placing any order. The agent cannot place orders."
+      }
+    ]
+  },
+  {
+    "id": "returns",
+    "version": "1.0",
+    "effective": "2026-01-01",
+    "current": true,
+    "roles": [
+      "Administrator"
+    ],
+    "sections": [
+      {
+        "id": "1",
+        "text": "Refer return eligibility to the operator for receipt verification. Do not promise a refund."
+      }
+    ]
+  }
+]

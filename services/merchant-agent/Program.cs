@@ -1,3 +1,6 @@
+using OpenTelemetry.Trace;
+using OpenTelemetry.Metrics;
+using Azure.Monitor.OpenTelemetry.Exporter;
 using Microsoft.AspNetCore.DataProtection;
 using System.Net.Http.Json;
 using MerchantOS.Business;
@@ -5,6 +8,7 @@ using MerchantOS.Agent;
 using Microsoft.AspNetCore.Antiforgery;
 
 var builder=WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(o=>o.Limits.MaxRequestBodySize=4096);
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics",LogLevel.Warning);
@@ -13,6 +17,10 @@ if(builder.Environment.IsDevelopment())
     builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
 else
     throw new InvalidOperationException("Non-development hosting requires a reviewed durable key and identity design.");
+if(!string.IsNullOrWhiteSpace(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"])){
+    builder.Services.AddOpenTelemetry().WithTracing(t=>t.AddSource("MerchantOS.Agents").AddAzureMonitorTraceExporter())
+        .WithMetrics(m=>m.AddMeter("MerchantOS.Agents").AddAzureMonitorMetricExporter());
+}
 builder.Services.AddSingleton<PosGateway>();
 builder.Services.AddSingleton<Orchestrator>();
 builder.Services.AddSingleton<ActivityStore>();
@@ -47,7 +55,9 @@ app.MapPost("/api/agent/ask",async(HttpContext ctx,PosGateway pos,Orchestrator a
         var input=await ctx.Request.ReadFromJsonAsync<AskRequest>(cancellationToken:ct);
         if(input?.Question is null||input.Question.Length is <1 or >1000)return Results.BadRequest();
         var correlation=Guid.NewGuid().ToString();
-        return Results.Ok(await agent.Run(input,cookies,correlation,user.Id,ct));
+        var result=await agent.Run(input,cookies,correlation,user.Id,ct);
+        if(await pos.Verify(cookies,ct) is null)return Results.Unauthorized();
+        return Results.Ok(result);
     } catch(AntiforgeryValidationException){return Results.BadRequest(new{message="Invalid request token."});}
       catch(System.Text.Json.JsonException){return Results.BadRequest();}
       catch(OperationCanceledException)when(!ct.IsCancellationRequested){return Results.StatusCode(504);}
@@ -79,7 +89,10 @@ app.MapPost("/api/agent/stream",async(HttpContext ctx,PosGateway pos,Orchestrato
     try {
         await Emit("status",new{stage="retrieving"});
         var result=await agent.Run(input,cookies,Guid.NewGuid().ToString(),user.Id,ct,
-            text=>Emit("draft",new{text}));
+            async text=>{
+                if(await pos.Verify(cookies,ct) is null)throw new UnauthorizedAccessException();
+                await Emit("draft",new{text});});
+        if(await pos.Verify(cookies,ct) is null){await Emit("failure",new{message="Session expired."});return;}
         await Emit("result",result);
     }catch(OperationCanceledException)when(ct.IsCancellationRequested){}
      catch(Exception)when(!ct.IsCancellationRequested){await Emit("failure",new{message="Analysis unavailable. Retry."});}

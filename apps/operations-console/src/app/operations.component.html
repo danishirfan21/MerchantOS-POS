@@ -60,8 +60,8 @@
     <div class="workflow-grid">
      @for(ex of examples;track ex;let i=$index){
       <button class="workflow" [class.chosen]="selected()===ex" (click)="choose(ex)">
-       <span class="tile-icon">{{i===0?'▥':i===1?'▣':'⌕'}}</span><strong>{{ex}}</strong>
-       <small>{{i===0?'Revenue, payments and trends':i===1?'Low stock and review priorities':'Search persisted order records'}}</small>
+       <span class="tile-icon">{{i===0?'▥':i===1?'▣':i===2?'⌕':'§'}}</span><strong>{{ex}}</strong>
+       <small>{{i===0?'Revenue, payments and trends':i===1?'Low stock and review priorities':i===2?'Search persisted order records':'Review stock against retail policy'}}</small>
       </button>
      }
     </div>
@@ -103,7 +103,8 @@
         }
         @for(p of products(e);track p.id){<div class="data-row"><span>{{p.name}} · {{p.sku}}</span><strong>{{p.stock}} on hand</strong></div>}
         @for(o of orders(e);track o.id){<div class="data-row"><span>{{o.orderNumber}}</span><strong>{{money(o.payableHalalas)}}</strong></div>}
-                @for(d of detail(e);track $index){<div class="data-row"><span>{{d.label}}</span><strong>{{d.value}}</strong></div>}
+                @for(p of policy(e);track p.citation){<div class="policy-section"><strong>{{p.citation}}</strong><p>{{p.text}}</p></div>}
+        @for(d of detail(e);track $index){<div class="data-row"><span>{{d.label}}</span><strong>{{d.value}}</strong></div>}
         @if(e.tool==='get_order_details'){
          @for(o of orders(e);track o.id){
           <p>Payment · {{o.paymentMethod}}</p>

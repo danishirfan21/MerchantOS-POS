@@ -24,3 +24,12 @@ test('inventory and historical orders',async({page})=>{
  await expect(page.getByRole('heading',{name:'Order receipt'})).toBeVisible();
  await expect(page.getByText('MOS-FIXTURE').first()).toBeVisible();
 });
+
+test('policy review shows grounded citations',async({page},info)=>{
+ await page.goto('http://127.0.0.1:4201');
+ await page.getByRole('button',{name:/Policy review/}).click();
+ await page.getByRole('button',{name:/Run analysis/}).click();
+ await expect(page.getByRole('heading',{name:'Retail policy evidence'})).toBeVisible();
+ await expect(page.getByText('replenishment@2.0#1',{exact:true})).toBeVisible();
+ await page.screenshot({path:'docs/ai-operations/screenshots/policy-'+info.project.name+'.png',fullPage:true});
+});

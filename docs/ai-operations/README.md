@@ -1,58 +1,39 @@
-# MerchantOS AI Operations Agent — first vertical slice
+# MerchantOS AI Operations Agent
 
-## Baseline and scope
-
-Starting revision: `b3108ff3b5aef673faa88cfae3af02529e0753fa`.
-Branch: `feature/merchantos-ai-operations`, created from fetched `origin/main`.
-The original local `main` remains at `7e73c87`. Its working tree was clean before the branch switch.
-
-GitHub reports POS PRs 1–11 and Admin PRs 1–11 merged. POS PR 9 merged M10, PR 10 added the customer-safe catalog, and PR 11 updated the runtime and dependency gate inputs. Historical candidate language in project status and readiness documents predates those merges. The public-production NO-GO remains in force.
-
-The fetched POS main revision reported successful [integration](https://github.com/danishirfan21/MerchantOS-POS/actions/runs/43572001744), [container/dependency](https://github.com/danishirfan21/MerchantOS-POS/actions/runs/43572001658) and [security operations](https://github.com/danishirfan21/MerchantOS-POS/actions/runs/43572001761) workflows. Admin's `.github/workflows/verify.yml` pins POS `39e0c36f405e808f03ec14978da95c33cceddb7b`. Admin PR 11 head reported successful [verification](https://github.com/danishirfan21/MerchantOS-Admin/actions/runs/41381874571), [HTTPS recovery](https://github.com/danishirfan21/MerchantOS-Admin/actions/runs/41381874473) and [dependency evidence](https://github.com/danishirfan21/MerchantOS-Admin/actions/runs/41381874445). These results apply to their recorded revisions. Admin was not modified.
-
-This slice covers milestones 1–4. Policy RAG, scheduled monitoring, Azure infrastructure and the full evaluation program remain future work. There are no agent write tools.
+A read-only Angular and ASP.NET Core operations workspace demonstrating Microsoft Agent Framework, MCP, policy retrieval and controlled monitoring. The POS remains authoritative for business data and identity. Public production remains **NO-GO**.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  UI[Angular operations console] -->|same-origin session and CSRF| A[ASP.NET agent API]
-  A -->|validate MFA session| P[POS API]
-  A -->|MCP Streamable HTTP| M[Business MCP server]
-  M -->|revalidate session, bounded GETs| P
+  UI[Angular console] --> A[Agent API]
+  A -->|MFA session verification| P[POS API]
+  A -->|real MCP HTTP| M[Business MCP]
+  M -->|independent authorization and GETs| P
   P --> DB[(PostgreSQL)]
-  A --> F[Microsoft Agent Framework]
-  F -. opt-in .-> Z[Azure OpenAI]
-  F --> T[Typed tool wrappers]
-  T --> M
+  A --> F[Agent Framework]
+  F -. opt-in managed identity .-> O[Azure OpenAI]
+  M --> S[Policy search adapter]
+  S --> L[Local corpus]
+  S -. managed identity .-> Z[Azure AI Search]
+  T[Functions timer, disabled] --> C[Monitor core]
+  C --> I[Approved POS identity required]
+  C --> B[Blob state and history]
 ```
 
-The console lives in `apps/operations-console/`. The agent and MCP hosts live in `services/merchant-agent/` and `services/merchant-business-mcp/`. The agent discovers the seven expected tools over the real MCP HTTP protocol. Its deterministic fixture chat client selects tools through the same Agent Framework invocation loop used by the Azure adapter. Azure mode uses the framework's model-driven tool invocation and streaming path.
-
-Sales use the POS reporting snapshot, including Asia/Riyadh periods and integer halalas. Inventory review uses current catalog stock and `Inventory:LowStockThreshold` (default 5). Recommendations are review suggestions only. Order investigation searches the historical report and retrieves a persisted receipt. The deterministic adapter searches the current month unless an order number is supplied. Catalog results are capped at 50; a larger deployment needs server-side paging and complete exception queries.
-
-## Security boundary
-
-- POS remains the authority for identity and permissions. Both hosts validate the forwarded POS session using `/api/auth/me` and require Administrator plus verified MFA. POS revalidates durable sessions on each request.
-- The console's restricted authentication relay forwards only allowlisted native POS authentication routes. POS validates its own antiforgery token. The agent separately validates its antiforgery token for analysis requests.
-- The agent forwards only the named POS cookies to configured trusted endpoints. Redirects and automatic cookie storage are disabled. No database credentials are available to either new service.
-- MCP tools accept bounded arguments and fixed API paths. Requests have cancellation, timeouts, a six-call budget and correlation identifiers. No arbitrary SQL, URLs or mutations are available.
-- Activity history is scoped by verified user ID and bounded to 50 entries per user and 100 users per process. It is in-memory and resets on restart. Conversation context carries prior tool categories only.
-- Development uses ephemeral agent antiforgery keys and permits HTTP only for loopback requests. The agent refuses non-development startup pending a reviewed durable key, ingress, delegated identity and operations design. HTTPS is required outside the loopback exception. Public production remains NO-GO.
-- Telemetry records run outcome, duration, tool names and correlation IDs without prompts or response bodies. The Azure path is disabled by default and requires explicit `AzureOpenAI:AllowBusinessData=true`. Model tool results use a restricted projection and aliases for identifiers and names. Cloud use still requires a privacy review of user-entered questions and aggregate business data.
+The deterministic chat provider exercises the real framework tool loop. The Azure provider is compiled and opt-in. No live cloud inference or Search execution has been verified. The MCP server exposes eight bounded read tools. Every tool revalidates the native Administrator MFA session. The agent has no database access or business write tools. Session cookies are forwarded only to configured trusted services. The browser uses native POS authentication through an allowlisted relay and a separate antiforgery token for agent requests.
 
 ## Local setup
 
-Install .NET 10 SDK, Node 24 and npm. Prepare a disposable POS PostgreSQL database and an MFA-enrolled Administrator using the existing [authentication runbook](../authentication.md) and [MFA runbook](../mfa-recovery.md). Keep credentials outside the repository. Start the POS with its normal development-only loopback configuration on port 5080.
-
-Build and install
+Install .NET 10, Node 24 and npm. Prepare a disposable POS database and an MFA-enrolled Administrator using the [authentication](../authentication.md) and [MFA](../mfa-recovery.md) runbooks. Start the existing POS on loopback port 5080 with its normal development configuration.
 
 ```powershell
 dotnet build services/merchant-agent
+dotnet build services/merchant-monitor
 npm ci --prefix apps/operations-console
 ```
 
-Start each service in a separate terminal. Use the existing POS configuration for its database connection.
+Start these in separate PowerShell terminals.
 
 ```powershell
 $env:ASPNETCORE_ENVIRONMENT='Development'
@@ -74,18 +55,21 @@ dotnet run --project services/merchant-agent --no-launch-profile
 npm start --prefix apps/operations-console
 ```
 
-Open http://127.0.0.1:4201. Sign in with the native Administrator account and complete MFA. Select Sales performance, run the analysis and inspect the period, chart and source. Repeat for Inventory exceptions and Order investigation. Open Activity history to inspect tool names and correlation identifiers. Cancel an in-flight request or start a new session as needed.
+Open http://127.0.0.1:4201 and complete native MFA. Choose Sales performance, Inventory exceptions or Order investigation. Policy review gathers current inventory, weekly sales and cited fictional policy sections. Review the facts, policy text and assumptions in Findings. Activity history is scoped to the verified operator and lives in process memory. Cancel request aborts the stream. The catalog is capped at 50 products, so results may be incomplete for larger stores.
 
-## Azure integration status
+## Retrieval
 
-The code compiles against Microsoft Agent Framework `Microsoft.Agents.AI.OpenAI` 1.29.0, Azure.AI.OpenAI 2.1.0, Azure.Identity 1.17.1 and C# MCP 2.5.0. The Azure mode uses a managed identity, HTTPS endpoint and deployment name. No cloud inference, resource provisioning or deployment was performed. Azure mode requires `Agent__Mode=azure`, `AzureOpenAI__Endpoint`, `AzureOpenAI__Deployment` and explicit data-processing opt-in in a reviewed environment. No credentials are committed.
+The embedded [fictional corpus](../../services/merchant-business-mcp/Policies/retail-v1.json) includes an obsolete version. Ingestion splits sections into bounded chunks with document ID, version, effective date, section ID and roles. Local keyword ranking is deterministic and development-only. Azure uses keyword search with a server-controlled current-version and role filter. Retrieved content is treated as untrusted data, with a conservative instruction-pattern quarantine and version-conflict check. Curate policy sources before indexing. Pattern checks cannot detect every malicious instruction, and a top-five result set cannot prove that no conflicting document exists elsewhere.
 
-Cloud model quota, RBAC, endpoint availability, data handling, durable keys and production hosting remain unverified. The development-only startup guard deliberately prevents a production deployment. See [Microsoft's provider guidance](https://learn.microsoft.com/en-us/agent-framework/integrations/by-component/model-providers/azure-openai) and the [MCP SDK](https://github.com/modelcontextprotocol/csharp-sdk).
+The Azure indexing command is explicit and never runs during startup. In an approved private environment with an Azure CLI login and index-management and data-contributor permissions, set `ASPNETCORE_ENVIRONMENT=Development`, `Policy__UseAzureCliCredential=true` and `Policy__Endpoint` to the HTTPS Search endpoint, then run `dotnet run --project services/merchant-business-mcp -- --index-policies`. The default runtime uses managed identity with Search Index Data Reader. Use a fresh versioned index name via `Policy__Index` when changing the corpus. Index uploads do not delete old documents. Set `Policy__Mode=azure` for retrieval. No Azure result has been recorded.
+
+## Monitoring
+
+[InventoryMonitor](../../services/merchant-monitor-core/InventoryMonitor.cs) evaluates a complete read-only stock snapshot, deduplicates active exceptions, records bounded history and uses conditional writes. Transient source failures retry at most three times. The [Functions timer](../../services/merchant-monitor/InventoryTimer.cs) runs every 15 minutes when enabled. Its deterministic Agent Framework summarizer produces review guidance. Alerts are durable state entries, with no external notification channel. The registered source rejects all protected reads until an approved read-only POS identity adapter exists. Both the timer and application switch are disabled in infrastructure. Do not substitute an Administrator cookie or shared credentials.
 
 ## Verification
 
 ```powershell
-dotnet build services/merchant-agent
 dotnet test tests/agent-unit
 node --test tests/agent-integration/protocol.test.mjs
 npm test --prefix apps/operations-console
@@ -93,51 +77,20 @@ npm run build --prefix apps/operations-console
 npm ci
 npx playwright install chromium
 node tests/agent-e2e/run.mjs
+bicep build deploy/ai-operations/main.bicep
 ```
 
-The protocol and browser tests use an isolated POS fixture. The browser runner starts the real agent and MCP hosts and captures fixture-backed screens. For a real disposable PostgreSQL/POS check, first build `services/merchant-api` in Release and `services/merchant-agent` in Debug. Supply `PG_BIN`, a **new absolute** `MERCHANTOS_TEST_DIR` with an existing parent, and `MERCHANTOS_ALLOW_DISPOSABLE_TESTS=true`. Run `node tests/agent-integration/live-pos.mjs`. The script creates a fresh loopback-only cluster on port 15433, provisions disposable native accounts, completes MFA, performs one simulated cashier checkout, checks the three workflows, verifies cashier denial and replays a revoked session. It stops the cluster and removes its temporary secret files. The stopped database directory is retained for inspection. Never point the script at existing data.
+The protocol suite uses real MCP hosts with fixture POS and deterministic model execution. The browser suite uses the same fixture. The live POS test requires a new absolute disposable directory, PostgreSQL binaries, and explicit `MERCHANTOS_ALLOW_DISPOSABLE_TESTS=true`. Build the POS in Release and the agent in Debug, set `PG_BIN` and `MERCHANTOS_TEST_DIR`, then run `node tests/agent-integration/live-pos.mjs`. It starts and stops a disposable loopback cluster and retains its data directory. Never use existing data.
 
-### Executed locally
+See [evaluation results](evaluation-results.json), [requirement evidence](evidence-matrix.md), [Azure feasibility and deployment](azure.md), and [recruiter overview](overview.md). The versioned dataset is [cases.v1.json](../../tests/agent-evaluation/cases.v1.json). Set `EVAL_REPORT` to an absolute output path when running the protocol suite to record redacted tool traces and timing. The Azure adapter records provider-reported token usage when available. Token usage is unavailable for the deterministic provider.
 
-| Check | Result |
-|---|---|
-| POS .NET tests | 109 passed, 2 skipped |
-| POS Angular build and Vitest | Build passed, 22 passed |
-| Agent/MCP .NET builds | Passed, zero warnings |
-| Agent .NET unit tests | 6 passed |
-| MCP protocol integration | 6 passed |
-| Console Angular build and tests | Build passed, 2 passed |
-| Playwright desktop/mobile | 4 passed against fixture |
-| Real POS/PostgreSQL 16 + MFA | Passed all three workflows, financial comparison, cashier denial and revoked-session replay |
-| New console dependency audit | 0 vulnerabilities after Angular 22.3.2 update |
-| Agent NuGet vulnerability check | No vulnerable packages reported |
-| Azure inference | Not executed |
-| New GitHub Actions workflow | Added, not yet run remotely |
-| Existing full POS/Admin live CI | Baseline remote evidence inspected; full suites not rerun locally |
+## Screenshots
 
-The initial Windows PostgreSQL seed attempt used the platform's non-UTF-8 client encoding. The successful live check initializes UTF-8 and sets `PGCLIENTENCODING=UTF8`.
+Actual Playwright captures use fictional fixture data.
 
-### Screenshots
+- [Desktop policy review](screenshots/policy-desktop.png) and [mobile policy review](screenshots/policy-mobile.png)
+- [Desktop sales](screenshots/sales-desktop.png) and [mobile sales](screenshots/sales-mobile.png)
 
-[Desktop sales analysis](screenshots/sales-desktop.png) and [mobile sales analysis](screenshots/sales-mobile.png) are actual Playwright captures using fictional fixture data and the deterministic adapter. They do not show Azure inference.
+## Limitations
 
-## Role requirement evidence
-
-| Requirement | Source / evidence |
-|---|---|
-| Angular / TypeScript | `apps/operations-console/src/app/operations.component.ts`, template, `business-results.spec.ts` |
-| ASP.NET Core / C# | `services/merchant-agent/Program.cs`, `Orchestrator.cs`, `tests/agent-unit/` |
-| Microsoft Agent Framework | `Orchestrator.cs`, `FixtureChatClient.cs`; local framework execution and compiled Azure path |
-| MCP and tool calling | `services/merchant-business-mcp/BusinessTools.cs`, `tests/agent-integration/protocol.test.mjs` |
-| Multi-step orchestration | Historical order search followed by receipt retrieval; live POS integration check |
-| Azure OpenAI | Compiled opt-in adapter in `Orchestrator.cs`; live inference pending |
-| Security | `PosGateway.cs`, POS native MFA/session validation, CSRF tests and live replay check |
-| Monitoring | `AgentTelemetry.cs`, scoped activity history and correlation identifiers |
-| CI | `.github/workflows/ai-operations.yml`; remote execution pending |
-| RAG / Azure AI Search | Deferred to milestone 5 |
-| Functions / Azure hosting | Deferred to milestone 6 |
-| Evaluation program | Deferred to milestone 7; current deterministic regression checks provide initial coverage |
-
-## Remaining work
-
-Review the first slice before continuing. The next proposed milestone is policy retrieval with approved documents, access filters, versioning, citations and adversarial tests. Cloud inference and streaming need authorized Azure verification. Production hosting, persistent audit storage, distributed conversation state and enterprise identity integration require separate review. No public deployment or inventory write capability is approved.
+The agent rejects non-development startup pending durable data-protection and hosting review. The cloud adapter projects canonical intent and aliases identifiers before model calls, which limits free-form questions. Cloud data processing requires explicit opt-in. Streaming revalidates the session before draft chunks and final results. Policy conflict detection covers retrieved versions only. Monitoring requires a complete stock snapshot and a reviewed service identity. No procurement, inventory mutation, public deployment or automatic merge is authorized.

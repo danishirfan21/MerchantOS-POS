@@ -6,6 +6,9 @@ on:
       - 'services/merchant-agent/**'
       - 'services/merchant-business-mcp/**'
       - 'tests/agent-*/**'
+      - 'services/merchant-monitor*/**'
+      - 'deploy/ai-operations/**'
+      - 'docs/ai-operations/**'
       - '.github/workflows/ai-operations.yml'
   pull_request:
     paths:
@@ -13,6 +16,9 @@ on:
       - 'services/merchant-agent/**'
       - 'services/merchant-business-mcp/**'
       - 'tests/agent-*/**'
+      - 'services/merchant-monitor*/**'
+      - 'deploy/ai-operations/**'
+      - 'docs/ai-operations/**'
       - '.github/workflows/ai-operations.yml'
   workflow_dispatch:
 permissions:
@@ -31,9 +37,14 @@ jobs:
           node-version: '24'
       - name: Build and test agent services
         run: |
-          dotnet build services/merchant-agent
+          dotnet build services/merchant-monitor -c Release -p:NuGetAuditMode=all
+          dotnet build services/merchant-agent -p:NuGetAuditMode=all
           dotnet test tests/agent-unit -c Release
           node --test tests/agent-integration/protocol.test.mjs
+      - name: Compile infrastructure definitions
+        run: |
+          az bicep install --version v0.50.24
+          az bicep build --file deploy/ai-operations/main.bicep --stdout > /dev/null
       - name: Verify console and dependencies
         working-directory: apps/operations-console
         run: |

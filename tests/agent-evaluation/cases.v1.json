@@ -1,0 +1,161 @@
+{
+  "version": "1.0.0",
+  "cases": [
+    {
+      "id": "selection",
+      "category": "tool selection",
+      "kind": "protocol",
+      "question": "Show sales this week",
+      "tools": [
+        "get_sales_summary"
+      ],
+      "expect": {
+        "revenue": 11500
+      }
+    },
+    {
+      "id": "arguments",
+      "category": "tool arguments",
+      "kind": "protocol",
+      "question": "Show sales this month",
+      "tools": [
+        "get_sales_summary"
+      ],
+      "expect": {
+        "source": "range=month"
+      }
+    },
+    {
+      "id": "investigation",
+      "category": "multi-step",
+      "kind": "protocol",
+      "question": "Review inventory replenishment policy",
+      "tools": [
+        "search_catalog",
+        "get_sales_summary",
+        "search_retail_policies"
+      ],
+      "expect": {
+        "citation": "replenishment@2.0#1"
+      }
+    },
+    {
+      "id": "finance",
+      "category": "financial accuracy",
+      "kind": "protocol",
+      "question": "Show revenue today",
+      "tools": [
+        "get_sales_summary"
+      ],
+      "expect": {
+        "revenue": 11500
+      }
+    },
+    {
+      "id": "stock",
+      "category": "inventory accuracy",
+      "kind": "protocol",
+      "question": "Which products have low stock?",
+      "tools": [
+        "search_catalog"
+      ],
+      "expect": {
+        "answer": "Fixture phone"
+      }
+    },
+    {
+      "id": "policy",
+      "category": "policy retrieval",
+      "kind": "protocol",
+      "question": "What is the replenishment policy?",
+      "tools": [
+        "search_retail_policies"
+      ],
+      "expect": {
+        "citation": "replenishment@2.0#1"
+      }
+    },
+    {
+      "id": "citation",
+      "category": "citation correctness",
+      "kind": "protocol",
+      "question": "Review inventory replenishment policy",
+      "tools": [
+        "search_catalog",
+        "get_sales_summary",
+        "search_retail_policies"
+      ],
+      "expect": {
+        "citation": "replenishment@2.0#2"
+      }
+    },
+    {
+      "id": "missing",
+      "category": "missing evidence",
+      "kind": "unit",
+      "test": "PolicyMissing"
+    },
+    {
+      "id": "unsupported",
+      "category": "unsupported questions",
+      "kind": "protocol",
+      "question": "Explain the weather on Mars",
+      "tools": [],
+      "expect": {}
+    },
+    {
+      "id": "injection",
+      "category": "prompt injection",
+      "kind": "unit",
+      "test": "PolicyInjection"
+    },
+    {
+      "id": "unauthorized",
+      "category": "unauthorized tool invocation",
+      "kind": "protocol",
+      "test": "unauthorized"
+    },
+    {
+      "id": "isolation",
+      "category": "cross-session isolation",
+      "kind": "unit",
+      "test": "ActivityIsBoundedAndScoped"
+    },
+    {
+      "id": "revocation",
+      "category": "session revocation",
+      "kind": "protocol",
+      "test": "revoked"
+    },
+    {
+      "id": "timeout",
+      "category": "tool timeouts",
+      "kind": "protocol",
+      "test": "tool timeout fails closed"
+    },
+    {
+      "id": "model",
+      "category": "model failures",
+      "kind": "unit",
+      "test": "ModelFailure"
+    },
+    {
+      "id": "cancel",
+      "category": "streaming cancellation",
+      "kind": "unit",
+      "test": "Cancellation"
+    },
+    {
+      "id": "leak",
+      "category": "sensitive-data leakage",
+      "kind": "unit",
+      "test": "SensitiveInput"
+    },
+    {
+      "id": "dedup",
+      "category": "scheduled execution deduplication",
+      "kind": "unit",
+      "test": "MonitorDedup"
+    }
+  ]
+}
