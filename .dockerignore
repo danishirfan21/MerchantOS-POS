@@ -13,3 +13,7 @@ playwright-report
 **/*.cms
 operational-evidence
 security-evidence
+
+# Local toolchains and security scan evidence must never enter image build contexts.
+.tools
+.security-work

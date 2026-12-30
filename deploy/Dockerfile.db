@@ -1,5 +1,5 @@
 # Same supported PostgreSQL image/entrypoint; rebuild its upstream gosu helper with patched Go.
-FROM golang:1.27.3-alpine@sha256:d200d2dd76b03a99b52651fd1325aff7dcd35422c35c01bac56571b0507f3deb AS gosu
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS gosu
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOMAXPROCS=2 GOFLAGS=-p=2
 # Upstream release tag is "1.19", not a Go semver tag. Build its exact source.
 RUN apk add --no-cache git
@@ -14,6 +14,6 @@ RUN git init . \
  && go build -mod=readonly -trimpath -buildvcs=true -ldflags='-d -w' -o /go/bin/gosu . \
  && /go/bin/gosu --version \
  && test "$(/go/bin/gosu nobody id -u)" != 0
-FROM postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
+FROM postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
 RUN apk upgrade --no-cache
 COPY --from=gosu /go/bin/gosu /usr/local/bin/gosu

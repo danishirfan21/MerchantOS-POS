@@ -30,3 +30,6 @@ __pycache__/
 .retail-api.json
 
 .tools/
+
+# Local security scan artifacts
+.security-work/
