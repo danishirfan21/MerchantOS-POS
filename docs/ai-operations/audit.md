@@ -29,3 +29,5 @@ The security-gate unit suite initially failed on Windows because the gate hashes
 The first published run failed before steps executed because the pinned setup-node revision could not be resolved. The checkout pin was also invalid. All workflows now use verified immutable official checkout v6.0.2 and setup-node v6.1.0 revisions. Security workflow steps and gates remain in place.
 
 The second AI workflow run selected the runner's preinstalled .NET 11 SDK despite installing .NET 10 and failed in static web assets compilation. The repository now selects the latest installed .NET 10 feature band through global.json. The separate existing container security workflow reported a failed staging gate for runtime image and npm advisories. Its policy and exceptions were left unchanged; public production remains blocked.
+
+The third AI workflow run passed the service builds and MCP tests, then failed starting disposable PostgreSQL on Linux. The test runner now disables Unix sockets on Linux and uses its existing loopback TCP connection, avoiding the system socket directory permissions.

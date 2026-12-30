@@ -24,7 +24,8 @@ async function wait(url){for(let i=0;i<100;i++){try{if((await fetch(url)).ok)ret
 try{
  fs.writeFileSync(pwfile,pw,{mode:0o600});
  if(!fs.existsSync(path.join(data,'PG_VERSION')))cmd(pg('initdb'),['-D',data,'-U','merchant_test','--auth=scram-sha-256','--pwfile='+pwfile,'--encoding=UTF8','--locale=C','--no-instructions']);
- cmd(pg('pg_ctl'),['-D',data,'-l',path.join(dir,'postgres.log'),'-o','-h 127.0.0.1 -p 15433','start']);pgStarted=true;
+ const pgOptions='-h 127.0.0.1 -p 15433'+(process.platform==='linux'?' -c unix_socket_directories=':'');
+ cmd(pg('pg_ctl'),['-D',data,'-l',path.join(dir,'postgres.log'),'-o',pgOptions,'start']);pgStarted=true;
  cmd(pg('createdb'),['-h','127.0.0.1','-p','15433','-U','merchant_test','merchantos']);
  const sql=['db/init/001_schema.sql','db/init/002_seed.sql',...fs.readdirSync('db/migrations').filter(f=>f.endsWith('.sql')).sort().map(f=>'db/migrations/'+f)];
  for(const f of sql)cmd(pg('psql'),['-h','127.0.0.1','-p','15433','-U','merchant_test','-d','merchantos','-v','ON_ERROR_STOP=1','-f',f]);
