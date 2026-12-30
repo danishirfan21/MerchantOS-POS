@@ -100,3 +100,7 @@ Digest pinning is preserved in `services/merchant-api/Dockerfile` and `deploy/im
 - `govulncheck` on the rebuilt Caddy binary (informational, not the repository gate) no longer reports GO-2026-6860/6866 but lists other findings that the repository gate did not report: `github.com/klauspost/compress` v1.20.1 (fixed v1.20.2), Go standard library `net/http` in go1.27.3 (fixed go1.27.4) and `golang.org/x/crypto` v0.58.0 (openpgp packages). These are outside this change and are left for a separate review.
 
 **GitHub Actions verification** of this change is recorded in the pull request, not here.
+
+## Container remediation
+
+The [security remediation report](ai-operations/security-remediation.md) records the current image and npm updates, scan comparisons, CI evidence and staging gate outcome. Historical findings above describe earlier scans.
