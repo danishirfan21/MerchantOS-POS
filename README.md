@@ -1,6 +1,6 @@
 > AI Operations development slice
 >
-> See the [operations console, agent architecture and verification guide](docs/ai-operations/README.md). This development-only slice remains read-only and public production is NO-GO.
+> Explore the [AI Operations Agent portfolio overview](docs/ai-operations/overview.md), [reproducible demo](docs/ai-operations/demo.md) and [verification evidence](docs/ai-operations/evidence-matrix.md). Public production remains NO-GO.
 # MerchantOS POS
 
 A bilingual English/Arabic cashier application built with Angular 22, ASP.NET Core 10 and PostgreSQL 17. Find products, assemble a cart, take cash or simulated-card payment, and issue a receipt while stock updates transactionally.

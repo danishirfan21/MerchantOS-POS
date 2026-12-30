@@ -28,6 +28,13 @@ try{
  cmd(pg('createdb'),['-h','127.0.0.1','-p','15433','-U','merchant_test','merchantos']);
  const sql=['db/init/001_schema.sql','db/init/002_seed.sql',...fs.readdirSync('db/migrations').filter(f=>f.endsWith('.sql')).sort().map(f=>'db/migrations/'+f)];
  for(const f of sql)cmd(pg('psql'),['-h','127.0.0.1','-p','15433','-U','merchant_test','-d','merchantos','-v','ON_ERROR_STOP=1','-f',f]);
+ if(process.env.MERCHANTOS_VERIFY_STOREFRONT_TESTS==='true'){
+  const check=spawnSync(dot,['test','services/merchant-api.Tests','-c','Release','--no-build'],{
+   env:{...env,STOREFRONT_TEST_DB:env.ConnectionStrings__MerchantDb},encoding:'utf8',windowsHide:true});
+  if(check.status!==0)throw Error('Isolated POS regression suite failed (exit '+check.status+')');
+  const summary=check.stdout.split(/\r?\n/).find(line=>line.startsWith('Passed!'));
+  console.log('Isolated POS regression:',summary??'passed');
+ }
  const account={...env,Operations__AllowAccountCommand:'true',Account__Operation:'create',Account__Username:'local-review-admin',Account__Password:password,Account__Role:'Administrator'};
  const dll='services/merchant-api/bin/Release/net10.0/MerchantOS.Api.dll';
  cmd(dot,[dll,'--account'],account);
@@ -82,11 +89,26 @@ try{
   if(q.includes('policy')&&!result.evidence.some(e=>e.tool==='search_retail_policies'&&e.data.sources.length))throw Error('Policy missing');
   console.log('Real POS + PostgreSQL + MFA + MCP:',q,'tools:',result.evidence.map(e=>e.tool).join(','));
  }
+ const noCsrf=await request(agent,'/api/agent/ask',{question:'sales'});
+ if(noCsrf.status!==400)throw Error('Agent CSRF boundary failed');
+ const noPosCsrf=await request(pos,'/api/auth/logout',{});
+ if(noPosCsrf.status!==400)throw Error('POS CSRF boundary failed');
  const stolen=new Map(cookies);token=await csrf();r=await request(pos,'/api/auth/logout',{}, {'X-CSRF-TOKEN':token});
  if(r.status!==204)throw Error('Logout failed');
  cookies.clear();for(const [k,v] of stolen)cookies.set(k,v);
  r=await request(agent,'/api/agent/session');if(r.status!==401)throw Error('Revocation failed');
- console.log('Real POS session revocation verified.');
+ console.log('Real POS session revocation and CSRF verified.');
+ cookies.clear();token=await csrf();
+ r=await request(pos,'/api/auth/login',{username:'local-review-admin',password},{'X-CSRF-TOKEN':token});
+ if(r.status!==202)throw Error('Repeat MFA challenge failed');
+ token=await csrf();
+ const recoveryCode=fs.readFileSync(rf,'utf8').split(/\r?\n/).find(Boolean);
+ r=await request(pos,'/api/auth/mfa/complete',{recoveryCode},{'X-CSRF-TOKEN':token});
+ if(r.status!==200)throw Error('Repeat MFA verification failed');
+ cmd(pg('psql'),['-h','127.0.0.1','-p','15433','-U','merchant_test','-d','merchantos','-v','ON_ERROR_STOP=1','-c',
+  "UPDATE auth_sessions SET expires_at=clock_timestamp()-interval '1 second' WHERE user_id=(SELECT id FROM auth_users WHERE username='local-review-admin')"]);
+ if((await request(agent,'/api/agent/session')).status!==401)throw Error('Expired session accepted');
+ console.log('Real POS session expiry verified.');
 }finally{
  for(const p of children)p.kill();
  if(pgStarted)cmd(pg('pg_ctl'),['-D',data,'-m','fast','stop']);

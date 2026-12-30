@@ -59,7 +59,7 @@ public sealed class BlobMonitorStore(IConfiguration config) : IMonitorStore
         var uri=new Uri(config["Monitoring:StateBlobUri"]??throw new InvalidOperationException("State blob required."));
         if(uri.Scheme!="https"||uri.UserInfo.Length!=0||uri.Query.Length!=0)throw new InvalidOperationException("HTTPS blob URI required.");
         var token=await new ManagedIdentityCredential().GetTokenAsync(new TokenRequestContext(["https://storage.azure.com/.default"]),ct);
-        var http=new HttpClient{Timeout=TimeSpan.FromSeconds(15)};
+        var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(15)};
         http.DefaultRequestHeaders.Authorization=new("Bearer",token.Token);
         http.DefaultRequestHeaders.TryAddWithoutValidation("x-ms-version","2023-11-03");
         http.DefaultRequestHeaders.TryAddWithoutValidation("x-ms-date",DateTimeOffset.UtcNow.ToString("R"));

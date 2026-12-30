@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "sales": {
+    "single-sale": {
+      "lines": [{"unitPriceHalalas": 10000, "quantity": 1}],
+      "discountPercent": 0,
+      "vatPercent": 15
+    }
+  },
+  "stock": [{"id": "p01", "name": "Fixture phone", "onHand": 3}, {"id": "p02", "name": "Fixture cable", "onHand": 20}],
+  "lowStockThreshold": 5,
+  "policyCitations": ["replenishment@2.0#1", "replenishment@2.0#2"]
+}

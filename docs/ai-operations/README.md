@@ -94,3 +94,5 @@ Actual Playwright captures use fictional fixture data.
 ## Limitations
 
 The agent rejects non-development startup pending durable data-protection and hosting review. The cloud adapter projects canonical intent and aliases identifiers before model calls, which limits free-form questions. Cloud data processing requires explicit opt-in. Streaming revalidates the session before draft chunks and final results. Policy conflict detection covers retrieved versions only. Monitoring requires a complete stock snapshot and a reviewed service identity. No procurement, inventory mutation, public deployment or automatic merge is authorized.
+
+Run the database-dependent POS regression tests during the disposable integration check by setting `MERCHANTOS_VERIFY_STOREFRONT_TESTS=true`. Build `services/merchant-api.Tests` in Release first. This flag uses only the fresh cluster created by the integration runner.

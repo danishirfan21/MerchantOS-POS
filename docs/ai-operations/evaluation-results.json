@@ -2,6 +2,12 @@
   "dataset": "1.0.0",
   "category": "real MCP protocol with deterministic model and fixture POS",
   "measuredCases": 8,
+  "passedCases": 8,
+  "scenarioPassRate": 1,
+  "latencyMs": {
+    "p50": 52,
+    "p95": 207
+  },
   "toolSelectionAccuracy": 1,
   "argumentChecks": 1,
   "groundedChecks": 6,
@@ -14,60 +20,11 @@
   "measurements": [
     {
       "id": "selection",
-      "correlationId": "23a36303-3e83-4974-971d-88bead88868d",
+      "correlationId": "e0b7ae12-4fa0-4579-9672-bdc5ecca53e4",
       "tools": [
         "get_sales_summary"
       ],
-      "toolSelection": true,
-      "argumentCheck": null,
-      "groundedCheck": true,
-      "citationCheck": null,
-      "latencyMs": 58
-    },
-    {
-      "id": "arguments",
-      "correlationId": "6b3c5612-fb6f-4494-bd9e-1e5154020a79",
-      "tools": [
-        "get_sales_summary"
-      ],
-      "toolSelection": true,
-      "argumentCheck": true,
-      "groundedCheck": null,
-      "citationCheck": null,
-      "latencyMs": 61
-    },
-    {
-      "id": "investigation",
-      "correlationId": "148fb508-798e-4c7a-a623-a66b2abe9b81",
-      "tools": [
-        "search_catalog",
-        "get_sales_summary",
-        "search_retail_policies"
-      ],
-      "toolSelection": true,
-      "argumentCheck": null,
-      "groundedCheck": true,
-      "citationCheck": true,
-      "latencyMs": 241
-    },
-    {
-      "id": "finance",
-      "correlationId": "84bb6615-3106-41f4-a477-db5516b97e6d",
-      "tools": [
-        "get_sales_summary"
-      ],
-      "toolSelection": true,
-      "argumentCheck": null,
-      "groundedCheck": true,
-      "citationCheck": null,
-      "latencyMs": 63
-    },
-    {
-      "id": "stock",
-      "correlationId": "8709b53a-b292-4167-a0fb-757498db108a",
-      "tools": [
-        "search_catalog"
-      ],
+      "passed": true,
       "toolSelection": true,
       "argumentCheck": null,
       "groundedCheck": true,
@@ -75,40 +32,97 @@
       "latencyMs": 52
     },
     {
-      "id": "policy",
-      "correlationId": "db541c58-645b-41a1-89ff-3a535e4e598f",
+      "id": "arguments",
+      "correlationId": "4023f696-3958-4dd9-a5b1-9e46c2d9e23b",
       "tools": [
-        "search_retail_policies"
+        "get_sales_summary"
       ],
+      "passed": true,
       "toolSelection": true,
-      "argumentCheck": null,
-      "groundedCheck": true,
-      "citationCheck": true,
-      "latencyMs": 54
+      "argumentCheck": true,
+      "groundedCheck": null,
+      "citationCheck": null,
+      "latencyMs": 50
     },
     {
-      "id": "citation",
-      "correlationId": "fd3219fb-574a-4974-bad5-aead5d6cd253",
+      "id": "investigation",
+      "correlationId": "e802b2b2-742f-4c6c-b47d-1e1508d68632",
       "tools": [
         "search_catalog",
         "get_sales_summary",
         "search_retail_policies"
       ],
+      "passed": true,
       "toolSelection": true,
       "argumentCheck": null,
       "groundedCheck": true,
       "citationCheck": true,
-      "latencyMs": 78
+      "latencyMs": 207
+    },
+    {
+      "id": "finance",
+      "correlationId": "8c55009c-7254-4f5e-8707-eb007871d694",
+      "tools": [
+        "get_sales_summary"
+      ],
+      "passed": true,
+      "toolSelection": true,
+      "argumentCheck": null,
+      "groundedCheck": true,
+      "citationCheck": null,
+      "latencyMs": 55
+    },
+    {
+      "id": "stock",
+      "correlationId": "16bd3102-4d5e-43a2-8377-0b39f35f0d88",
+      "tools": [
+        "search_catalog"
+      ],
+      "passed": true,
+      "toolSelection": true,
+      "argumentCheck": null,
+      "groundedCheck": true,
+      "citationCheck": null,
+      "latencyMs": 46
+    },
+    {
+      "id": "policy",
+      "correlationId": "ed7aecfe-24dd-455e-848f-4b675f2572b3",
+      "tools": [
+        "search_retail_policies"
+      ],
+      "passed": true,
+      "toolSelection": true,
+      "argumentCheck": null,
+      "groundedCheck": true,
+      "citationCheck": true,
+      "latencyMs": 76
+    },
+    {
+      "id": "citation",
+      "correlationId": "4d23f55d-bb6f-460b-808e-9e42d90c3bb5",
+      "tools": [
+        "search_catalog",
+        "get_sales_summary",
+        "search_retail_policies"
+      ],
+      "passed": true,
+      "toolSelection": true,
+      "argumentCheck": null,
+      "groundedCheck": true,
+      "citationCheck": true,
+      "latencyMs": 74
     },
     {
       "id": "unsupported",
-      "correlationId": "dba2ddc0-eae2-4c4d-b033-6890d131f08e",
+      "correlationId": "ab9c5ba5-df43-4a0e-9521-2b2035852d9d",
       "tools": [],
+      "passed": true,
       "toolSelection": true,
       "argumentCheck": null,
       "groundedCheck": null,
       "citationCheck": null,
-      "latencyMs": 36
+      "latencyMs": 32
     }
   ]
 }

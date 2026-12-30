@@ -44,3 +44,17 @@ Compilation has been verified with Bicep 0.50.24. Azure validation, what-if and 
 ## Teardown
 
 After an approved isolated demonstration, inventory the dedicated resource group and confirm it contains only demonstration resources. An authorized operator can delete that resource group using `az group delete --name <dedicated-demo-group>`. This is destructive. Confirm deletion and inspect Cost Management for lingering charges. Key Vault soft deletion and purge protection retain the vault for its configured retention period. Do not purge it or delete shared DNS or networking resources without separate approval.
+
+## Minimal isolated verification
+
+The full private App Service, Functions and POS stack is unnecessary for a Search and inference smoke test. An approved isolated Search service with a populated fictional index and an Azure OpenAI model deployment are sufficient for the [smoke utility](../../tests/azure-smoke/Program.cs). The operator needs Search Index Data Reader and Cognitive Services OpenAI User. Index creation additionally needs Search Service Contributor and Search Index Data Contributor. Use an approved private network path and a managed identity or explicitly authorized Azure CLI identity. The CLI identity verifies service access for that operator, not the application identity.
+
+With explicit approval for billable queries, configure `Policy__Endpoint`, `Policy__Index`, `AzureOpenAI__Endpoint` and `AzureOpenAI__Deployment`. Set `Policy__UseAzureCliCredential=true` only for an approved CLI identity. Index the bundled fictional corpus using the indexing command in the [setup guide](README.md), then run:
+
+```powershell
+dotnet run --project tests/azure-smoke -- --approve-cloud-queries
+```
+
+This utility checks the returned policy against the bundled corpus before sending it to the model. It prints only verification status and provider-reported usage. It does not provision resources or test POS authorization, application managed identity, streaming or Functions.
+
+For planning, a single Basic Search service may be the main fixed charge. At an illustrative USD 0.10 per hour, two hours would be USD 0.20 plus model tokens, networking and taxes. Private endpoints and DNS may add fixed hourly charges. Confirm actual regional rates in the calculator before approval. The larger private-stack estimate above remains applicable to the full template. No resources or queries were executed.

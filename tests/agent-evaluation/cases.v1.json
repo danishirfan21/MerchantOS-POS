@@ -10,7 +10,7 @@
         "get_sales_summary"
       ],
       "expect": {
-        "revenue": 11500
+        "revenueFixture": "single-sale"
       }
     },
     {
@@ -22,7 +22,7 @@
         "get_sales_summary"
       ],
       "expect": {
-        "source": "range=month"
+        "range": "month"
       }
     },
     {
@@ -48,7 +48,7 @@
         "get_sales_summary"
       ],
       "expect": {
-        "revenue": 11500
+        "revenueFixture": "single-sale"
       }
     },
     {
@@ -60,7 +60,7 @@
         "search_catalog"
       ],
       "expect": {
-        "answer": "Fixture phone"
+        "stockId": "p01"
       }
     },
     {
@@ -142,8 +142,8 @@
     {
       "id": "cancel",
       "category": "streaming cancellation",
-      "kind": "unit",
-      "test": "Cancellation"
+      "kind": "protocol",
+      "test": "stream cancellation and subsequent recovery"
     },
     {
       "id": "leak",

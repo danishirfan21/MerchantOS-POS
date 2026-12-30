@@ -1,33 +1,33 @@
 # Systems Limited requirement evidence
 
-Results below describe local execution on the feature branch. The Systems Limited opportunity is the target role. These are project evidence mappings, not a claim of employer assessment.
+The opportunity informs this mapping. The evidence demonstrates project capabilities and does not represent an employer assessment.
 
-| Requirement | Source paths | Verification |
+| Requirement | Source | Verification |
 |---|---|---|
-| Angular and TypeScript | `apps/operations-console/src/app/operations.component.ts`, `operations.component.html`, `business-results.spec.ts` | 2 console tests, production build, 6 browser tests across desktop and mobile |
-| ASP.NET Core and C# | `services/merchant-agent/Program.cs`, `Orchestrator.cs` | Compiled and exercised by protocol and live POS tests |
-| Microsoft Agent Framework | `services/merchant-agent/FixtureChatClient.cs`, `Orchestrator.cs` | Deterministic provider invokes real framework tools. Azure adapter compiled only |
-| MCP | `services/merchant-business-mcp/BusinessTools.cs`, `PosGateway.cs` | 20 protocol tests with actual MCP hosts and fixture POS |
-| Multi-step investigations | `services/merchant-agent/FixtureChatClient.cs`, `tests/agent-integration/live-pos.mjs` | Live POS order search and receipt lookup, inventory, sales and policy workflow passed |
-| RAG and Azure AI Search | `services/merchant-business-mcp/PolicySearch.cs`, `Policies/retail-v1.json` | Local retrieval, conflict, obsolete, unauthorized and injection checks passed. Azure execution unverified |
-| Azure OpenAI | `services/merchant-agent/Orchestrator.cs` | Managed identity integration compiled. Live inference unverified |
-| Functions and monitoring | `services/merchant-monitor/InventoryTimer.cs`, `services/merchant-monitor-core/InventoryMonitor.cs` | Functions build passed, deterministic retry, failure and deduplication unit tests passed. Host execution unverified |
-| Identity and security | `services/merchant-business-mcp/PosGateway.cs`, `services/merchant-agent/Program.cs`, `tests/agent-integration/live-pos.mjs` | Live MFA, cashier denial and revoked-session replay passed. CSRF, timeout and isolation protocol tests passed |
-| Observability | `services/merchant-agent/AgentTelemetry.cs`, `services/merchant-monitor-core/InventoryMonitor.cs` | Local correlation IDs, redacted traces and compiled OTel exporters. Azure ingestion unverified |
-| Infrastructure | `deploy/ai-operations/main.bicep` | Bicep 0.50.24 compiled locally. No deployment or Azure validation |
-| Evaluation and delivery | `tests/agent-evaluation/cases.v1.json`, `tests/agent-unit/PolicyMonitorTests.cs`, `.github/workflows/ai-operations.yml` | 15 .NET unit tests passed. CI definition extended, remote run absent |
+| Angular and TypeScript | [Component](../../apps/operations-console/src/app/operations.component.ts), [template](../../apps/operations-console/src/app/operations.component.html), [unit tests](../../apps/operations-console/src/app/business-results.spec.ts) | 2 console tests, production build, 6 browser tests |
+| ASP.NET Core and C# | [API](../../services/merchant-agent/Program.cs), [orchestration](../../services/merchant-agent/Orchestrator.cs) | Compiled, MCP and live POS tests |
+| Microsoft Agent Framework | [Fixture provider](../../services/merchant-agent/FixtureChatClient.cs), [contract probe](../../services/merchant-agent/ModelContractChatClient.cs) | Real framework loop and model-facing wrappers tested offline |
+| MCP | [Tools](../../services/merchant-business-mcp/BusinessTools.cs), [protocol tests](../../tests/agent-integration/protocol.test.mjs) | Real HTTP discovery and invocation |
+| Multi-step investigation | [Orchestration](../../services/merchant-agent/Orchestrator.cs), [live POS test](../../tests/agent-integration/live-pos.mjs) | Inventory, sales and policy workflow passed locally |
+| RAG and Search | [Search adapter](../../services/merchant-business-mcp/PolicySearch.cs), [fictional corpus](../../services/merchant-business-mcp/Policies/retail-v1.json) | Local retrieval, version conflict, obsolete and injection checks passed. Azure unverified |
+| Azure OpenAI | [Adapter](../../services/merchant-agent/Orchestrator.cs), [usage tracker](../../services/merchant-agent/UsageTrackingChatClient.cs), [smoke utility](../../tests/azure-smoke/Program.cs) | Compiled and offline contract tested. Live inference unverified |
+| Functions | [Timer](../../services/merchant-monitor/InventoryTimer.cs), [monitor core](../../services/merchant-monitor-core/InventoryMonitor.cs) | Compiled, retry and deduplication unit tests passed. Host execution unverified |
+| Identity and security | [POS gateway](../../services/merchant-business-mcp/PosGateway.cs), [API](../../services/merchant-agent/Program.cs), [live test](../../tests/agent-integration/live-pos.mjs) | Native MFA, cashier denial, revocation, CSRF and isolation tests |
+| Observability | [Telemetry](../../services/merchant-agent/AgentTelemetry.cs), [redacted traces](evaluation-results.json) | Local correlation and latency recorded. Azure ingestion unverified |
+| Infrastructure | [Bicep](../../deploy/ai-operations/main.bicep), [readiness](azure.md) | Local Bicep compilation. No cloud deployment |
+| Evaluation and CI | [Cases](../../tests/agent-evaluation/cases.v1.json), [independent reference](../../tests/agent-evaluation/pos-reference.v1.json), [unit tests](../../tests/agent-unit/PolicyMonitorTests.cs), [workflow](../../.github/workflows/ai-operations.yml) | Results below |
 
 ## Evidence categories
 
-1. Deterministic unit tests — 15 passed.
-2. Real MCP protocol integration — 20 passed with fixture POS and deterministic model.
+1. Deterministic .NET unit tests — 15 passed.
+2. Real MCP protocol integration — 21 passed with fixture POS and deterministic providers, including the model-wrapper contract probe.
 3. Live POS/PostgreSQL — four workflows passed with native MFA, cashier denial, financial comparison and revoked-session replay.
 4. Browser end-to-end — six passed with fixture POS across desktop and mobile.
-5. Live-model evaluations — not executed. No token usage measured.
-6. Verified Azure service execution — none. Bicep compilation is local only.
+5. Live-model evaluations — not executed. No live token usage measured.
+6. Verified Azure service execution — none. Bicep compilation and SDK builds are local only.
 
-Existing POS regression checks passed 109 .NET tests with two skipped and 22 Angular tests. The POS and operations console builds passed. Console npm audit reported zero vulnerabilities at the configured threshold.
+Existing POS regressions passed 109 .NET tests with two database-dependent tests skipped in the default run. A second run against disposable PostgreSQL passed all 111 .NET tests with zero skipped. The POS Angular suite passed 22 tests. Both Angular builds passed. The [audit](audit.md) records the limits of these results.
 
 ## Evaluation metrics
 
-[Results](evaluation-results.json) contain eight deterministic protocol cases, tool names, opaque correlation IDs and measured latency. Tool selection passed 8/8, the checked argument passed 1/1, grounded checks passed 6/6 and citation checks passed 3/3. These checks are fixture-based and do not measure live-model quality. The Azure adapter records provider-reported token usage when available. The deterministic provider does not report tokens. The dataset maps security and failure cases to the unit and protocol suites.
+[Results](evaluation-results.json) cover eight question scenarios. Tool selection passed 8/8, the observed POS argument passed 1/1, grounded checks passed 6/6 and citation checks passed 3/3. The report includes per-scenario latency and redacted tool sequences. The independent reference fixture supplies financial arithmetic, inventory expectations and citations. These are deterministic checks and cannot establish live-model quality. Token usage is unavailable for the deterministic provider. The versioned dataset also maps security and failure cases to the named unit and protocol tests.

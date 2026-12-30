@@ -6,6 +6,7 @@ on:
       - 'services/merchant-agent/**'
       - 'services/merchant-business-mcp/**'
       - 'tests/agent-*/**'
+      - 'tests/azure-smoke/**'
       - 'services/merchant-monitor*/**'
       - 'deploy/ai-operations/**'
       - 'docs/ai-operations/**'
@@ -16,6 +17,7 @@ on:
       - 'services/merchant-agent/**'
       - 'services/merchant-business-mcp/**'
       - 'tests/agent-*/**'
+      - 'tests/azure-smoke/**'
       - 'services/merchant-monitor*/**'
       - 'deploy/ai-operations/**'
       - 'docs/ai-operations/**'
@@ -39,8 +41,19 @@ jobs:
         run: |
           dotnet build services/merchant-monitor -c Release -p:NuGetAuditMode=all
           dotnet build services/merchant-agent -p:NuGetAuditMode=all
+          dotnet build tests/azure-smoke -p:NuGetAuditMode=all
           dotnet test tests/agent-unit -c Release
           node --test tests/agent-integration/protocol.test.mjs
+      - name: Verify against disposable PostgreSQL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql libpq-dev
+          dotnet build services/merchant-api.Tests -c Release
+          export PG_BIN="$(pg_config --bindir)"
+          export MERCHANTOS_TEST_DIR="$RUNNER_TEMP/merchantos-agent-$GITHUB_RUN_ID"
+          export MERCHANTOS_ALLOW_DISPOSABLE_TESTS=true
+          export MERCHANTOS_VERIFY_STOREFRONT_TESTS=true
+          node tests/agent-integration/live-pos.mjs
       - name: Compile infrastructure definitions
         run: |
           az bicep install --version v0.50.24
@@ -57,3 +70,9 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           node tests/agent-e2e/run.mjs
+
+      - name: Audit portfolio evidence for credential material
+        if: always()
+        run: |
+          python3 scripts/test_audit_artifacts.py
+          python3 scripts/audit_artifacts.py docs/ai-operations
