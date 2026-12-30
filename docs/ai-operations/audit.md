@@ -23,3 +23,7 @@ The cloud model can still generate unsupported claims or choose unsuitable tools
 The existing POS suite reports two skipped tests, `RealDatabasePricesAndStockMatchAndNothingIsMutated` and `UnreachableDatabaseGivesSanitized503`, because `STOREFRONT_TEST_DB` was unset. The separate disposable POS/PostgreSQL run enabled STOREFRONT_TEST_DB and passed all 111 tests with zero skips.
 
 The security-gate unit suite initially failed on Windows because the gate hashes the CRLF working-tree copy of Caddyfile. All nine tests passed against an isolated copy using the repository's LF bytes, matching the Linux CI checkout. The credential-audit suite passed six tests. The portfolio artifacts passed the repository credential scanner. The full CI-only POS security workflow is verified by GitHub Actions after publication.
+
+## Remote CI setup correction
+
+The first published run failed before steps executed because the pinned setup-node revision could not be resolved. The checkout pin was also invalid. All workflows now use verified immutable official checkout v6.0.2 and setup-node v6.1.0 revisions. Security workflow steps and gates remain in place.
