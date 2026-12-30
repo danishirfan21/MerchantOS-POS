@@ -1,0 +1,122 @@
+@if(checking()){<main class="login-shell"><p role="status">Checking your session…</p></main>}
+@else if(!user()){
+ <main class="login-shell">
+  <section class="login-card">
+   <div class="brand"><span class="mark">M</span><span>MerchantOS</span></div>
+   <div class="eyebrow">OPERATIONS WORKSPACE</div>
+   @if(!step()){
+    <h1>Administrator sign in</h1><p>Use your existing MerchantOS account. Multi-factor verification is required.</p>
+    <form (ngSubmit)="login()">
+     <label for="username">Username</label><input id="username" name="username" autocomplete="username" [(ngModel)]="username" required maxlength="80">
+     <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" [(ngModel)]="password" required maxlength="128">
+     <button class="primary" [disabled]="busy()">Continue securely</button>
+    </form>
+   } @else {
+    <h1>Verify your identity</h1><p>Enter your authenticator code or a recovery code.</p>
+    @if(enrollment()){<p class="notice">Add this key to your authenticator. It is shown only once.</p><code>{{enrollment()}}</code>}
+    <form (ngSubmit)="complete()">
+     <label for="code">Authenticator code</label><input id="code" name="code" autocomplete="one-time-code" inputmode="numeric" [(ngModel)]="code" maxlength="6">
+     <label for="recovery">Recovery code (optional)</label><input id="recovery" name="recovery" [(ngModel)]="recovery" autocomplete="off">
+     <label for="newpass">New password (if required)</label><input id="newpass" name="newpass" type="password" autocomplete="new-password" [(ngModel)]="newPassword">
+     <button class="primary" [disabled]="busy()">Verify and sign in</button>
+     <button type="button" class="secondary" (click)="cancelLogin()">Cancel</button>
+    </form>
+   }
+   @if(error()){<p role="alert" class="error">{{error()}}</p>}
+  </section>
+ </main>
+} @else {
+ <header class="topbar">
+  <div class="brand"><span class="mark">M</span><span>MerchantOS</span></div>
+  <span class="divider"></span><span class="product-name">Operations</span>
+  <div class="account"><span class="secure">● &nbsp; MFA verified</span><span>{{user()?.username}}</span><button class="signout" (click)="logout()">Sign out</button></div>
+ </header>
+ <div class="layout">
+  <aside class="sidebar">
+   <div class="eyebrow">WORKSPACE</div>
+   <nav aria-label="Operations navigation">
+    <button [class.active]="view()==='workspace'" (click)="view.set('workspace')"><span>▦</span> Operations agent</button>
+    <button [class.active]="view()==='activity'" (click)="view.set('activity'); loadActivity()"><span>◷</span> Activity history</button>
+   </nav>
+   <div class="side-note"><strong>Read-only access</strong><p>Business actions remain under existing POS controls.</p></div>
+  </aside>
+  <main class="workspace">
+   @if(recoveryCodes().length){
+    <section class="notice"><strong>Save your recovery codes securely.</strong><p>These codes are shown once.</p>
+     @for(c of recoveryCodes();track c){<code>{{c}}</code>}
+     <button class="secondary" (click)="recoveryCodes.set([])">I have saved them</button>
+    </section>
+   }
+   @if(view()==='activity'){
+    <div class="eyebrow">OPERATIONS / AUDIT</div><h1>Activity history</h1><p class="lead">Your recent agent executions in this service instance.</p>
+    <section class="panel">
+     @if(!activity().length){<p>No executions recorded yet.</p>}
+     @for(a of activity();track a.correlationId){<div class="history-row"><strong>{{a.tools.join(', ') || 'No tools'}}</strong><span>{{a.time}} · {{a.mode}}</span><small>{{a.correlationId}}</small></div>}
+    </section>
+   } @else {
+    <div class="eyebrow">OPERATIONS / ANALYSIS</div>
+    <div class="heading"><div><h1>Operations agent</h1><p class="lead">Investigate retail performance using verified business data.</p></div>
+    <button class="secondary" (click)="newConversation()">New session</button></div>
+    <div class="workflow-grid">
+     @for(ex of examples;track ex;let i=$index){
+      <button class="workflow" [class.chosen]="selected()===ex" (click)="choose(ex)">
+       <span class="tile-icon">{{i===0?'▥':i===1?'▣':'⌕'}}</span><strong>{{ex}}</strong>
+       <small>{{i===0?'Revenue, payments and trends':i===1?'Low stock and review priorities':'Search persisted order records'}}</small>
+      </button>
+     }
+    </div>
+    <section class="panel composer">
+     <div class="section-title"><span class="tile-icon">✦</span><div><h2>Ask the agent</h2><p>Use a business question to retrieve supporting evidence.</p></div></div>
+     <form (ngSubmit)="ask()">
+      <label class="sr-only" for="question">Business question</label>
+      <textarea id="question" name="question" [ngModel]="question()" (ngModelChange)="question.set($event)" maxlength="1000" placeholder="Ask about sales, inventory or an order…" required></textarea>
+      <div class="composer-actions"><span>Read-only · 1,000 characters max</span>
+       @if(busy()){<button type="button" class="secondary" (click)="cancel()">Cancel request</button>}
+       @else {<button class="primary" [disabled]="!question().trim()">Run analysis <span>→</span></button>}
+      </div>
+     </form>
+     @if(busy()){<p role="status">Retrieving authorized business evidence…</p>@if(draft()){<p>{{draft()}}</p>}}
+     @if(error()){<p role="alert" class="error">{{error()}}</p>}
+    </section>
+    @if(result();as r){
+     <section class="panel conversation">
+      <div class="eyebrow">SESSION CONVERSATION</div>
+      @for(t of turns();track $index;let last=$last){
+       @if(last){<p><strong>Operator</strong> · {{t.question}}</p>}
+       @else {<details><summary>{{t.question}}</summary><p>{{t.answer}}</p></details>}
+      }
+     </section>
+     <section class="panel result" aria-live="polite">
+      <div class="eyebrow">ANALYSIS RESULT · {{r.mode}}</div><h2>Findings</h2><p>{{r.answer}}</p>
+      @for(e of r.evidence;track $index){
+       <div class="evidence"><h3>{{title(e.tool)}}</h3>
+        @if(sales(e);as s){
+         <p>{{s.period.from}} – {{s.period.to}} · {{s.period.timeZone}}</p>
+         <div class="metrics"><div><small>Revenue incl. VAT</small><strong>{{money(s.summary.revenueHalalas)}}</strong></div>
+          <div><small>Completed orders</small><strong>{{s.summary.completedOrders}}</strong></div>
+          <div><small>Average order</small><strong>{{money(s.summary.averageOrderHalalas)}}</strong></div></div>
+         <div class="trend" aria-label="Revenue trend">
+          @for(b of s.trend;track $index){<div class="bar-wrap" [title]="b.label + ': ' + money(b.revenueHalalas)"><span [style.height.%]="100*b.revenueHalalas/maxTrend(s)"></span></div>}
+         </div>
+         @for(p of s.paymentMethods;track p.method){<p>{{p.method}} · {{money(p.revenueHalalas)}}</p>}
+         @for(p of s.topProducts;track p.name){<p>{{p.name}} · {{p.unitsSold}} units</p>}
+        }
+        @for(p of products(e);track p.id){<div class="data-row"><span>{{p.name}} · {{p.sku}}</span><strong>{{p.stock}} on hand</strong></div>}
+        @for(o of orders(e);track o.id){<div class="data-row"><span>{{o.orderNumber}}</span><strong>{{money(o.payableHalalas)}}</strong></div>}
+                @for(d of detail(e);track $index){<div class="data-row"><span>{{d.label}}</span><strong>{{d.value}}</strong></div>}
+        @if(e.tool==='get_order_details'){
+         @for(o of orders(e);track o.id){
+          <p>Payment · {{o.paymentMethod}}</p>
+          @for(line of o.items??[];track $index){<div class="data-row"><span>{{line.name}} × {{line.quantity}}</span><strong>{{money(line.unitPriceHalalas)}}</strong></div>}
+         }
+        }
+        <small class="source">Source · {{e.source}}</small>
+       </div>
+      }
+      <small class="source">Correlation · {{r.correlationId}}</small>
+     </section>
+    }
+   }
+  </main>
+ </div>
+}

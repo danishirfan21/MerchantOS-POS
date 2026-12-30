@@ -1,3 +1,6 @@
+> Baseline reconciliation for the AI Operations branch
+>
+> Remote main at `b3108ff3b5aef673faa88cfae3af02529e0753fa` includes merged POS PRs 1–11. M10 was merged in PR 9, followed by the storefront catalog and dependency remediation in PRs 10 and 11. Historical candidate descriptions below reflect their original review state. Public production remains NO-GO. See [AI Operations baseline and evidence](docs/ai-operations/README.md).
 # Milestone 10 — retail validation and isolated demo candidate
 
 Fresh branches from merged M9. New retail browser journeys reproduce and fix uncertain-checkout editing and stale visible search reset, retain the full business/security baseline, add scoped accessibility/performance evidence and a private demo launcher. [UAT matrix](docs/retail/journeys-and-uat.md), [defects](docs/retail/defects-and-exploration.md), [demo](docs/retail/demo.md), [readiness](docs/retail/readiness.md). Final-head CI must pass; PRs remain unmerged. External human acceptance, manual screen-reader use and public production are not approved.
